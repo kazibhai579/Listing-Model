@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Actress/Model Cards</title>
+<style>
+:root{
+  --bg:#000; --text:#fff; --neutral:#1a1a1a; --accent:#E0BDD8;
+  --flame:#E0BDD8; --wave:#b0e0e6; --wind:#d8bfd8;
+  --pink:#ffc0cb; --hot:#f6546a;
+}
+body{margin:0;padding:20px;background:var(--bg);color:var(--text);font-family:'Segoe UI',sans-serif;}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;}
+header h1{font-size:1.8rem;}
+button{padding:8px 14px;border:none;border-radius:6px;cursor:pointer;background:var(--accent);color:#000;font-weight:600;transition:.3s;}
+button:hover{opacity:.85;}
+#addFormContainer{display:none;background:#111;padding:20px;border-radius:12px;margin-bottom:20px;}
+input,select{width:100%;padding:8px;margin:6px 0 14px 0;border-radius:6px;border:1px solid #444;background:#222;color:#fff;}
+.filter-bar{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px;}
+.filter-bar select,input{flex:1;min-width:120px;}
+.set4-container{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px;}
+.card{position:relative;background:var(--neutral);padding:16px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,0.7);transition:transform .3s,box-shadow .3s;cursor:pointer;}
+.card:hover{transform:translateY(-6px);box-shadow:0 12px 36px rgba(0,0,0,0.8);}
+.card::before{content:"";position:absolute;right:-40px;top:-40px;width:120px;height:120px;background:linear-gradient(135deg,var(--pink),var(--hot));transform:rotate(25deg);opacity:0.06;transition:.3s;}
+.card:hover::before{opacity:0.12;transform:rotate(20deg) scale(1.02);}
+.name{font-weight:700;font-size:1.1rem;}
+.partner{font-size:.9rem;color:#bbb;margin-top:6px;}
+.platform{font-size:.8rem;color:#888;margin-top:4px;}
+.card-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:10px;}
+.card button.copy-btn{background:transparent;color:var(--accent);}
+.card button.delete-btn{background:transparent;color:#f6546a;}
+.grp-default{border:1px solid #444;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Actress/Model Cards</h1>
+  <div>
+    <button id="toggleAddForm">Add Name</button>
+  </div>
+</header>
+
+<!-- Filter/Sort/Search Bar -->
+<div class="filter-bar">
+  <input type="text" id="searchName" placeholder="Search by name...">
+  <select id="filterPlatform"><option value="">All Platforms</option></select>
+  <select id="filterPartner"><option value="">All Partner Types</option><option value="Single">Single</option><option value="Couple">Couple</option><option value="Group">Group</option></select>
+  <select id="filterExtra"><option value="">Gender/Relation/Composition</option></select>
+  <select id="sortOption"><option value="nameAsc">Name A-Z</option><option value="nameDesc">Name Z-A</option><option value="dateAsc">Date Oldest</option><option value="dateDesc">Date Newest</option></select>
+  <button id="resetBtn">Reset</button>
+</div>
+
+<!-- Add Form -->
+<div id="addFormContainer">
+  <h2>Add Name</h2>
+  <label>Name <input type="text" id="inputName"></label>
+  <label>Platform <input type="text" id="inputPlatform"></label>
+  <label>Partner Type
+    <select id="inputPartnerType">
+      <option value="Single">Single</option>
+      <option value="Couple">Couple</option>
+      <option value="Group">Group</option>
+    </select>
+  </label>
+  <div id="additionalField"></div>
+  <button id="addCardBtn">Add</button>
+</div>
+
+<!-- Cards Container -->
+<div id="cardsContainer" class="set4-container"></div>
+
+<script>
+let cards = JSON.parse(localStorage.getItem('cards')||'[]');
+
+document.getElementById('toggleAddForm').addEventListener('click',()=>{
+  const f=document.getElementById('addFormContainer');
+  f.style.display=f.style.display==='none'?'block':'none';
+});
+
+const inputPartnerType=document.getElementById('inputPartnerType');
+const additionalField=document.getElementById('additionalField');
+inputPartnerType.addEventListener('change',()=>{
+  additionalField.innerHTML='';
+  const v=inputPartnerType.value;
+  if(v==='Single') additionalField.innerHTML='<label>Gender <select id="inputGender"><option>Female</option><option>Trans</option></select></label>';
+  else if(v==='Couple') additionalField.innerHTML='<label>Relationship <select id="inputRelationship"><option>Lesbian</option><option>Straight</option><option>Trans-Trans</option><option>Trans-Female</option></select></label>';
+  else if(v==='Group') additionalField.innerHTML='<label>Composition <select id="inputComposition"><option>One Female + More Male</option><option>One Male + More Female</option><option>Only Females</option><option>Other</option></select></label>';
+});
+
+document.getElementById('addCardBtn').addEventListener('click',()=>{
+  const name=document.getElementById('inputName').value.trim();
+  const platform=document.getElementById('inputPlatform').value.trim();
+  const type=inputPartnerType.value;
+  if(!name) return alert('Enter name');
+  let partnerInfo='';
+  if(type==='Single') partnerInfo=document.getElementById('inputGender').value;
+  else if(type==='Couple') partnerInfo=document.getElementById('inputRelationship').value;
+  else if(type==='Group') partnerInfo=document.getElementById('inputComposition').value;
+  const card={id:Date.now(),name,platform,partner:type+' · '+partnerInfo,group:'Default',date:Date.now()};
+  cards.push(card); saveCards(); renderCards(); populateFilters();
+});
+
+function saveCards(){ localStorage.setItem('cards',JSON.stringify(cards)); }
+
+function renderCards(){
+  const container=document.getElementById('cardsContainer');
+  container.innerHTML='';
+  const searchTerm=document.getElementById('searchName').value.toLowerCase();
+  const platformFilter=document.getElementById('filterPlatform').value;
+  const partnerFilter=document.getElementById('filterPartner').value;
+  const extraFilter=document.getElementById('filterExtra').value;
+  const sortOption=document.getElementById('sortOption').value;
+  let displayed=[...cards];
+  if(searchTerm) displayed=displayed.filter(c=>c.name.toLowerCase().includes(searchTerm));
+  if(platformFilter) displayed=displayed.filter(c=>c.platform.toLowerCase().includes(platformFilter.toLowerCase()));
+  if(partnerFilter) displayed=displayed.filter(c=>c.partner.startsWith(partnerFilter));
+  if(extraFilter) displayed=displayed.filter(c=>c.partner.includes(extraFilter));
+  if(sortOption==='nameAsc') displayed.sort((a,b)=>a.name.localeCompare(b.name));
+  else if(sortOption==='nameDesc') displayed.sort((a,b)=>b.name.localeCompare(a.name));
+  else if(sortOption==='dateAsc') displayed.sort((a,b)=>a.date-b.date);
+  else if(sortOption==='dateDesc') displayed.sort((a,b)=>b.date-a.date);
+  displayed.forEach(c=>{
+    const div=document.createElement('div');
+    div.className='card grp-default';
+    div.dataset.id=c.id;
+    div.innerHTML=`<div class="name">${c.name}</div>
+      <div class="partner">${c.partner}</div>
+      <div class="platform">${c.platform}</div>
+      <div class="card-actions">
+        <button class="copy-btn">📋</button>
+        <button class="delete-btn">🗑</button>
+      </div>`;
+    div.querySelector('.copy-btn').addEventListener('click',()=>navigator.clipboard.writeText(c.name));
+    div.querySelector('.delete-btn').addEventListener('click',()=>{
+      if(confirm(`Delete ${c.name}?`)){
+        cards=cards.filter(x=>x.id!==c.id); saveCards(); renderCards(); populateFilters();
+      }
+    });
+    container.appendChild(div);
+  });
+}
+
+// Populate filter dropdowns
+function populateFilters(){
+  const platformSel=document.getElementById('filterPlatform');
+  const extraSel=document.getElementById('filterExtra');
+  const platforms=[...new Set(cards.map(c=>c.platform))];
+  platformSel.innerHTML='<option value="">All Platforms</option>'+platforms.map(p=>`<option>${p}</option>`).join('');
+  const extras=[...new Set(cards.map(c=>{
+    const parts=c.partner.split(' · ');
+    return parts[1]?parts[1]:'';
+  }))];
+  extraSel.innerHTML='<option value="">Gender/Relation/Composition</option>'+extras.map(e=>`<option>${e}</option>`).join('');
+}
+
+// Listeners
+document.getElementById('searchName').addEventListener('input',renderCards);
+document.getElementById('filterPlatform').addEventListener('change',renderCards);
+document.getElementById('filterPartner').addEventListener('change',renderCards);
+document.getElementById('filterExtra').addEventListener('change',renderCards);
+document.getElementById('sortOption').addEventListener('change',renderCards);
+
+// Reset Button
+document.getElementById('resetBtn').addEventListener('click',()=>{
+  document.getElementById('searchName').value='';
+  document.getElementById('filterPlatform').value='';
+  document.getElementById('filterPartner').value='';
+  document.getElementById('filterExtra').value='';
+  document.getElementById('sortOption').value='nameAsc';
+  cards.forEach(c=>c.group='Default');
+  saveCards(); renderCards(); populateFilters();
+});
+
+// Initial
+renderCards(); populateFilters();
+</script>
+
+</body>
+</html>
